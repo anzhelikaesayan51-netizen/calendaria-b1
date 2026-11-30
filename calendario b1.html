@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario de Adviento ELE - Nivel B1 (2026)</title>
+
+  <style>
+    :root {
+      --bg-dark: #0f2027;
+      --bg-mid: #203a43;
+      --bg-light: #2c5364;
+      --red: #c0392b;
+      --red-dark: #962d22;
+      --green: #1e8449;
+      --gold: #f1c40f;
+      --cream: #fdfbf7;
+      --text-dark: #2c3e50;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--bg-dark), var(--bg-mid), var(--bg-light));
+      color: var(--cream);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      max-width: 850px;
+      margin-bottom: 25px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      color: var(--gold);
+      margin-bottom: 8px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .subtitle {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      margin-bottom: 15px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .status-bar {
+      font-size: 0.9rem;
+      color: #dcdde1;
+      margin-top: 6px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 960px;
+      margin-top: 10px;
+    }
+
+    .door {
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(145deg, var(--red), var(--red-dark));
+      border: 2px dashed rgba(241, 196, 15, 0.6);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.35);
+      user-select: none;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .door:nth-child(3n) {
+      background: linear-gradient(145deg, var(--green), #145a32);
+    }
+
+    .door:nth-child(5n) {
+      background: linear-gradient(145deg, #b7950b, #7d6608);
+    }
+
+    .door:hover:not(.locked) {
+      transform: translateY(-5px) scale(1.03);
+      box-shadow: 0 10px 22px rgba(241, 196, 15, 0.3);
+      border-style: solid;
+    }
+
+    .door .day-num {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .door .day-tag {
+      font-size: 0.78rem;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.9;
+    }
+
+    .door.opened {
+      background: var(--cream);
+      color: var(--text-dark);
+      border: 2px solid var(--gold);
+    }
+
+    .door.opened .day-num {
+      color: var(--red);
+      font-size: 1.8rem;
+      text-shadow: none;
+    }
+
+    .door.opened .day-tag {
+      color: var(--green);
+      font-weight: bold;
+    }
+
+    .door.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(40%);
+    }
+
+    .door.locked::after {
+      content: "🔒";
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 1.1rem;
+    }
+
+    .door.opened::after {
+      content: "✅";
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 1rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      background: var(--cream);
+      color: var(--text-dark);
+      max-width: 560px;
+      width: 100%;
+      border-radius: 18px;
+      padding: 28px;
+      position: relative;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+      border-top: 8px solid var(--red);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-day {
+      background: var(--red);
+      color: #fff;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+
+    .modal-category {
+      color: var(--green);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    .modal h2 {
+      font-size: 1.45rem;
+      margin-bottom: 12px;
+      color: var(--text-dark);
+    }
+
+    .modal-task {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      margin-bottom: 16px;
+      background: #f4f1ea;
+      padding: 15px;
+      border-radius: 10px;
+      border-left: 4px solid var(--gold);
+    }
+
+    .modal-tip {
+      font-size: 0.92rem;
+      color: #555;
+      margin-bottom: 18px;
+      font-style: italic;
+    }
+
+    .student-notes {
+      width: 100%;
+      min-height: 85px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+      resize: vertical;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: #196f3d;
+    }
+
+    .btn-secondary {
+      background: #bdc3c7;
+      color: var(--text-dark);
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      background: var(--red);
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 2000;
+    }
+
+    .secret-star {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      width: 26px;
+      height: 26px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.06);
+      border: none;
+      font-size: 16px;
+      line-height: 26px;
+      text-align: center;
+      cursor: pointer;
+      z-index: 3000;
+      opacity: 0.06;
+      transition: opacity 0.2s ease;
+    }
+
+    .secret-star:hover {
+      opacity: 0.5;
+      color: var(--gold);
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>🎄 Calendario de Adviento ELE (Nivel B1) 🎄</h1>
+
+    <p class="subtitle">
+      Abre una casilla cada día hasta el 25 de diciembre y completa el reto en español.
+    </p>
+
+    <div class="controls">
+      <button id="resetBtn" class="btn">🔄 Reiniciar progreso</button>
+    </div>
+
+    <div class="status-bar" id="statusBar"></div>
+  </header>
+
+  <main class="calendar-grid" id="calendarGrid"></main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-day" id="modalDay">Día 1</span>
+        <span class="modal-category" id="modalCategory">Cultura</span>
+      </div>
+
+      <h2 id="modalTitle">Título de la tarea</h2>
+
+      <div class="modal-task" id="modalTask">
+        Descripción de la actividad...
+      </div>
+
+      <div class="modal-tip" id="modalTip">
+        💡 Pista: ...
+      </div>
+
+      <textarea
+        id="studentNotes"
+        class="student-notes"
+        placeholder="Escribe aquí tu respuesta, ideas o notas para comentar en clase..."
+      ></textarea>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" id="closeModalBtn">Cerrar</button>
+
+        <button class="btn-primary" id="saveDoneBtn">
+          Guardar y marcar completado
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    ⏳ ¡Aún no puedes abrir esta casilla! Espera a que llegue el día.
+  </div>
+
+  <button id="togglePreviewBtn" class="secret-star" title="Modo profesor">★</button>
+
+  <script>
+    const tasks = [
+      {
+        day: 1,
+        category: "Expresión Oral",
+        title: "El Grinch vs. El Espíritu Navideño",
+        task: "¿Eres más como el Grinch o te encanta la Navidad? Explica tu postura usando al menos tres conectores de opinión (en mi opinión, por un lado, sin embargo, lo que más me molesta es...).",
+        tip: "Usa el indicativo para expresar tu opinión afirmativa ('Creo que...') y el subjuntivo si lo niegas ('No creo que sea...')."
+      },
+      {
+        day: 2,
+        category: "Cultura Hispana",
+        title: "El Gordo de Navidad (22 de diciembre)",
+        task: "En España se celebra uno de los sorteos de lotería más famosos del mundo. Imagina que te toca 'El Gordo' (400.000 € por décimo): ¿qué cinco cosas harías primero y qué NO harías jamás?",
+        tip: "Practica el Condicional Simple: 'Yo compraría...', 'Viajaría a...', 'Nunca dejaría de...'."
+      },
+      {
+        day: 3,
+        category: "Expresiones Idiomáticas",
+        title: "Modismos con comida navideña",
+        task: "En español decimos 'ser pan comido' (muy fácil) o 'ponerse como un pavo' (sonrojarse). Inventa una mini historia de 4 frases donde uses estas dos expresiones con sentido.",
+        tip: "Ejemplo: 'El examen de español fue pan comido, pero cuando el profesor me felicitó en público me puse como un pavo.'"
+      },
+      {
+        day: 4,
+        category: "Debate Rápido",
+        title: "¿Regalos útiles o regalos sorpresa?",
+        task: "Defiende una de estas dos opciones: 1) Es mejor pedir exactamente lo que quieres para evitar regalos inútiles. 2) La magia está en la sorpresa, aunque no acierten.",
+        tip: "Usa estructuras de valoración: 'Es mejor que...', 'Me parece absurdo que...', 'Lo ideal sería...'."
+      },
+      {
+        day: 5,
+        category: "Vocabulario y Gastronomía",
+        title: "Tu menú ideal de Nochebuena",
+        task: "Diseña un menú de tres platos (entrante, plato principal y postre) para invitar a tus amigos hispanohablantes. Describe los ingredientes y cómo se prepara uno de los platos.",
+        tip: "Usa verbos de cocina: freír, hornear, mezclar, cortar, servir frío/caliente."
+      },
+      {
+        day: 6,
+        category: "Pasado en Contraste",
+        title: "Navidades de tu infancia",
+        task: "Cuenta cómo celebrabas estas fechas cuando tenías 8 años y relata una anécdota divertida o inesperada que ocurrió un año en concreto.",
+        tip: "Combina el Pretérito Imperfecto (descripciones y costumbres: 'Siempre cenábamos...') con el Indefinido (acción puntual: 'Un año mi perro se comió...')."
+      },
+      {
+        day: 7,
+        category: "Cine y Series",
+        title: "El cliché de las películas navideñas",
+        task: "Resume el argumento típico de una película romántica de Navidad en 4 líneas sin decir el título. ¿Por qué crees que tienen tanto éxito?",
+        tip: "Usa el presente histórico para contar argumentos: 'Una chica ejecutiva viaja a un pueblo pequeño y conoce a...'."
+      },
+      {
+        day: 8,
+        category: "Creatividad",
+        title: "El amigo invisible imposible",
+        task: "Te ha tocado hacerle un regalo de 'amigo invisible' a un personaje famoso (real o de ficción) con un presupuesto máximo de 15 €. ¿A quién eliges y qué le compras?",
+        tip: "Justifica tu elección usando 'porque', 'ya que' o 'como' al principio de la frase."
+      },
+      {
+        day: 9,
+        category: "Cultura Latinoamericana",
+        title: "Navidad en verano",
+        task: "En países como Argentina, Chile o Uruguay, diciembre es pleno verano. Imagina que pasas el 24 de diciembre en la playa a 32 °C: ¿qué ventajas y desventajas tendría frente al invierno?",
+        tip: "Usa comparativos: 'En lugar de beber chocolate caliente, tomaríamos...', 'Hacer una barbacoa es más práctico que...'."
+      },
+      {
+        day: 10,
+        category: "Gramática en Acción",
+        title: "Consejos para sobrevivir a las cenas familiares",
+        task: "Un amigo está nervioso porque va a conocer a la familia de su pareja en Navidad. Dale 4 consejos usando diferentes fórmulas.",
+        tip: "Varía tus estructuras: 'Te aconsejo que + subjuntivo', 'Yo que tú + condicional', 'Tienes que + infinitivo'."
+      },
+      {
+        day: 11,
+        category: "Música en Español",
+        title: "Villancicos vs. Canciones del año",
+        task: "Busca en YouTube o Spotify un villancico moderno en español (por ejemplo, de Álvaro Soler, David Bisbal o Los Toreros Muertos) y anota 3 palabras nuevas que escuches.",
+        tip: "Si prefieres algo clásico, busca 'Mi burrito sabanero' o 'Los peces en el río'."
+      },
+      {
+        day: 12,
+        category: "Situación Hipotética",
+        title: "Atrapados en el aeropuerto",
+        task: "Es 23 de diciembre y una tormenta de nieve cancela todos los vuelos. Estás en el aeropuerto con dos desconocidos. ¿Cómo organizáis la noche para pasarlo bien?",
+        tip: "Usa 'Podríamos...', 'Sugiero que...', '¿Y si + imperfecto de subjuntivo/indicativo?'."
+      },
+      {
+        day: 13,
+        category: "Léxico y Definiciones",
+        title: "Tabú Navideño",
+        task: "Define estas 3 palabras en español SIN usar las palabras prohibidas: 1) MUÉRDAGO (prohibido: planta, besar, verde). 2) TURRÓN (prohibido: dulce, almendra, comer). 3) TRINEO (prohibido: nieve, Papá Noel, renos).",
+        tip: "Usa perífrasis como 'Es un objeto que sirve para...', 'Se trata de algo que...'."
+      },
+      {
+        day: 14,
+        category: "Tradiciones Curiosas",
+        title: "El Caga Tió y el Caganer",
+        task: "Investiga brevemente qué son el 'Caga Tió' y el 'Caganer' en Cataluña. Explica con tus propias palabras en qué consisten y qué opinas de estas tradiciones.",
+        tip: "Usa expresiones de sorpresa: 'Me llama la atención que...', 'No sabía que existiera...'."
+      },
+      {
+        day: 15,
+        category: "Futuro y Planes",
+        title: "Balance del año 2026",
+        task: "Escribe 3 cosas de las que te sientes orgulloso/a de este año 2026 y 2 cosas que te gustaría cambiar o mejorar en 2027.",
+        tip: "Practica 'Me alegro de haber + participio' y 'El año que viene me gustaría + infinitivo'."
+      },
+      {
+        day: 16,
+        category: "Rol y Negociación",
+        title: "Devolución en la tienda",
+        task: "Te han regalado un jersey horrible que pica muchísimo y no tienes el ticket de compra. Escribe un diálogo corto intentando convencer al dependiente para que te lo cambie.",
+        tip: "Usa fórmulas de cortesía: 'Perdone, ¿sería posible...?', 'Entiendo las normas, pero...'."
+      },
+      {
+        day: 17,
+        category: "Supersticiones",
+        title: "Rituales de Nochevieja",
+        task: "En España se comen 12 uvas al ritmo de las campanadas; en otros países llevan ropa interior roja o salen con una maleta a la calle. ¿Qué rituales existen en tu país o familia?",
+        tip: "Usa 'Se dice que...', 'La gente suele + infinitivo', 'Sirve para que + subjuntivo'."
+      },
+      {
+        day: 18,
+        category: "Expresión Escrita",
+        title: "Carta a los Reyes Magos (Versión Adulto)",
+        task: "En España y muchos países hispanos los regalos importantes llegan el 6 de enero con los Reyes Magos. Escríbeles una carta pidiendo 3 deseos que NO se puedan comprar con dinero.",
+        tip: "Empieza con 'Queridos Reyes Magos: Este año me he portado bastante bien, así que os pido que...'."
+      },
+      {
+        day: 19,
+        category: "Humor y Sarcasmo",
+        title: "Los peores regalos de la historia",
+        task: "¿Cuál ha sido el regalo más extraño, inútil o gracioso que has recibido (o que has visto recibir a alguien)? Cuéntalo con todo lujo de detalles.",
+        tip: "Usa adjetivos expresivos: espantoso, inservible, curioso, inolvidable."
+      },
+      {
+        day: 20,
+        category: "Cultura General",
+        title: "¿Verdadero o Falso?",
+        task: "Adivina cuál de estas afirmaciones es FALSA y explica por qué: A) En Venezuela comen hallacas en Navidad. B) En España la cena principal es el 25 por la noche. C) En México celebran 'Las Posadas' durante 9 días.",
+        tip: "Pista: Fíjate bien en los horarios de las comidas familiares en España."
+      },
+      {
+        day: 21,
+        category: "Solsticio de Invierno",
+        title: "El día más corto del año",
+        task: "Hoy comienza el invierno en el hemisferio norte. ¿Cómo afecta la falta de luz o el frío a tu estado de ánimo y a tu rutina diaria?",
+        tip: "Usa verbos de cambio o estado: 'Me pongo de mal humor cuando...', 'Me cuesta más levantarme...'."
+      },
+      {
+        day: 22,
+        category: "Lotería y Emociones",
+        title: "Reacción en directo",
+        task: "Imagina que estás viendo la televisión y sale tu número premiado. Escribe 5 exclamaciones espontáneas que dirías en español en ese momento.",
+        tip: "Ejemplos: '¡No me lo puedo creer!', '¡Qué barbaridad!', '¡Dime que no estoy soñando!'."
+      },
+      {
+        day: 23,
+        category: "Compras de Última Hora",
+        title: "Supervivencia en el centro comercial",
+        task: "Describe el ambiente de las tiendas el 23 de diciembre usando los cinco sentidos (qué ves, qué oyes, a qué huele, qué sientes...).",
+        tip: "Usa 'Está lleno de...', 'Se escucha...', 'Huele a...', 'Todo el mundo va...'."
+      },
+      {
+        day: 24,
+        category: "Nochebuena",
+        title: "El brindis perfecto",
+        task: "Te toca hacer el brindis oficial antes de cenar esta noche. Prepara un discurso breve (4-5 frases) emotivo o divertido para brindar con tu familia o amigos.",
+        tip: "Usa deseos con 'Que + presente de subjuntivo': '¡Que nunca nos falte la salud y las ganas de viajar!'."
+      },
+      {
+        day: 25,
+        category: "¡Feliz Navidad!",
+        title: "Misión Final: El Recalentado",
+        task: "¡Felicidades por llegar al día 25! Hoy toca comer las sobras de ayer ('el recalentado'). Graba un audio o escribe un mensaje felicitando la Navidad en español a tu profesor/a y contando qué tal ha ido el día.",
+        tip: "¡Objetivo cumplido! Ya tienes vocabulario y estructuras de sobra para disfrutar las fiestas en español."
+      }
+    ];
+
+    const STORAGE_KEY_OPENED = "ele_b1_advent_2026_opened";
+    const STORAGE_KEY_NOTES = "ele_b1_advent_2026_notes";
+
+    let openedDays = JSON.parse(localStorage.getItem(STORAGE_KEY_OPENED) || "[]");
+    let savedNotes = JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES) || "{}");
+
+    let previewMode = false;
+    let activeDay = null;
+
+    const grid = document.getElementById("calendarGrid");
+    const statusBar = document.getElementById("statusBar");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalDay = document.getElementById("modalDay");
+    const modalCategory = document.getElementById("modalCategory");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalTask = document.getElementById("modalTask");
+    const modalTip = document.getElementById("modalTip");
+    const studentNotes = document.getElementById("studentNotes");
+    const toast = document.getElementById("toast");
+
+    function getMaxAllowedDay() {
+      if (previewMode) return 25;
+
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const date = now.getDate();
+
+      if (year > 2026) return 25;
+
+      if (year === 2026 && month === 11) {
+        return Math.min(date, 25);
+      }
+
+      return 0;
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.style.display = "block";
+
+      setTimeout(() => {
+        toast.style.display = "none";
+      }, 3000);
+    }
+
+    function renderCalendar() {
+      grid.innerHTML = "";
+
+      const maxDay = getMaxAllowedDay();
+
+      tasks.forEach((item) => {
+        const isLocked = item.day > maxDay;
+        const isOpened = openedDays.includes(item.day);
+
+        const door = document.createElement("div");
+        door.className = "door";
+
+        if (isLocked) {
+          door.classList.add("locked");
+        }
+
+        if (isOpened) {
+          door.classList.add("opened");
+        }
+
+        door.innerHTML = `
+          <div class="day-num">${item.day}</div>
+          <div class="day-tag">
+            ${isOpened ? "Completado" : item.category}
+          </div>
+        `;
+
+        door.addEventListener("click", () => {
+          if (isLocked) {
+            showToast(
+              `⏳ La casilla del ${item.day} de diciembre aún está cerrada. Espera a que llegue el día.`
+            );
+            return;
+          }
+
+          openModal(item);
+        });
+
+        grid.appendChild(door);
+      });
+
+      statusBar.textContent = `Progreso: ${openedDays.length} de 25 retos completados`;
+    }
+
+    function openModal(item) {
+      activeDay = item.day;
+
+      modalDay.textContent = `Día ${item.day} de diciembre`;
+      modalCategory.textContent = item.category;
+      modalTitle.textContent = item.title;
+      modalTask.textContent = item.task;
+      modalTip.textContent = `💡 Pista B1: ${item.tip}`;
+
+      studentNotes.value = savedNotes[item.day] || "";
+
+      modalBackdrop.classList.add("show");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("show");
+      activeDay = null;
+    }
+
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+
+    modalBackdrop.addEventListener("click", (event) => {
+      if (event.target === modalBackdrop) {
+        closeModal();
+      }
+    });
+
+    document.getElementById("saveDoneBtn").addEventListener("click", () => {
+      if (!activeDay) return;
+
+      savedNotes[activeDay] = studentNotes.value.trim();
+      localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(savedNotes));
+
+      if (!openedDays.includes(activeDay)) {
+        openedDays.push(activeDay);
+        localStorage.setItem(STORAGE_KEY_OPENED, JSON.stringify(openedDays));
+      }
+
+      closeModal();
+      renderCalendar();
+    });
+
+    const togglePreviewBtn = document.getElementById("togglePreviewBtn");
+
+    togglePreviewBtn.addEventListener("click", () => {
+      previewMode = !previewMode;
+      renderCalendar();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const confirmation = confirm(
+        "¿Seguro que quieres borrar todas las casillas completadas y las notas guardadas?"
+      );
+
+      if (confirmation) {
+        openedDays = [];
+        savedNotes = {};
+
+        localStorage.removeItem(STORAGE_KEY_OPENED);
+        localStorage.removeItem(STORAGE_KEY_NOTES);
+
+        renderCalendar();
+      }
+    });
+
+    renderCalendar();
+  </script>
+</body>
+</html>
